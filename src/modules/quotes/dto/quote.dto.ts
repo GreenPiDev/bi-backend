@@ -39,7 +39,7 @@ const QuoteItemInputSchema = z.object({
   /** 0 kabul edilir: is akisinda miktari sifir (ornegin sadece bilgi amacli) satir olabiliyor. */
   quantity: z.number().nonnegative(),
   /** Q3: verilmezse Product.price'tan alinir; verilirse manuel ezme sayilir.
-   * QuoteItem.unitPrice @db.Decimal(14, 2) - DB'nin kabul edebilecegi ust sinir. */
+   * QuoteItem.unitPrice @db.Decimal(24, 10): girilen ondalikli deger yuvarlanmadan saklanir. */
   unitPrice: z
     .number()
     .nonnegative()

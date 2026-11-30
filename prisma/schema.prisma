@@ -1225,7 +1225,7 @@ model Product {
    * kaldirildi, fiyat artik dogrudan Product uzerinde. currency ice aktarilan
    * fiyatin oldugu gibi saklanmasi icin eklendi - kur cevrimi YOK.
    */
-  price          Decimal?  @db.Decimal(14, 2)
+  price          Decimal?  @db.Decimal(24, 10)
   currency       String    @default("TRY")
   /**
    * Faz B (bkz. docs/VARSAYIMLAR.md V40): marka'ya ozgu, bilinen bir Product alanina
@@ -1538,7 +1538,7 @@ model QuoteItem {
   quoteId           String
   productId         String
   quantity          Decimal  @db.Decimal(14, 3)
-  unitPrice         Decimal  @db.Decimal(14, 2)
+  unitPrice         Decimal  @db.Decimal(24, 10)
   /**
    * unitPrice ile ayni snapshot semantigi: varsayilan olarak satir olusturulurken/
    * guncellenirken Product.currency'den kopyalanir, ama unitPrice gibi client

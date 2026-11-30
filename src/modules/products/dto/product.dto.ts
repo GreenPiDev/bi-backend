@@ -31,7 +31,7 @@ export const CreateProductSchema = z.object({
   /** Q7: bu urun icin azami iskonto orani (%). Bos birakilirsa sinir yok sayilir. */
   maxDiscountPct: z.number().min(0).max(100).optional(),
   /** Ad-hoc (bkz. docs/VARSAYIMLAR.md V37): fiyat artik PriceList yerine dogrudan Product'ta.
-   * Ust sinir crm_products.price'in DB hassasiyetiyle (Decimal(14,2)) eslesiyor - asimda
+   * Ust sinir crm_products.price (Decimal(24,10)) icin makul ust sinirla eslesiyor - asimda
    * DB katmaninda cokmek yerine burada okunabilir bir dogrulama hatasi verilsin diye
    * (bkz. docs/VARSAYIMLAR.md V40, Faz B ice aktarmada bir satirin bozuk sayisi tum
    * toplu ekleme islemini patlatmisti). */
