@@ -22,6 +22,13 @@ export const UpdateSpreadsheetSchema = z.object({
 });
 export type UpdateSpreadsheetDto = z.infer<typeof UpdateSpreadsheetSchema>;
 
+export const CreateBlankSpreadsheetSchema = z.object({
+  name: SpreadsheetNameSchema,
+});
+export type CreateBlankSpreadsheetDto = z.infer<
+  typeof CreateBlankSpreadsheetSchema
+>;
+
 const HexColorSchema = z
   .string()
   .regex(/^#[0-9A-Fa-f]{6}$/, 'Renk #RRGGBB biciminde olmalidir.')

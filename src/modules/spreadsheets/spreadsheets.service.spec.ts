@@ -25,11 +25,13 @@ function setup() {
         updatedAt: new Date(),
         sheets: [],
       }),
+      create: vi.fn().mockResolvedValue({ id: SPREADSHEET_ID }),
       update: vi.fn().mockResolvedValue({}),
       delete: vi.fn().mockResolvedValue({}),
     },
     spreadsheetSheet: {
       findFirst: vi.fn().mockResolvedValue({ name: 'Sayfa1' }),
+      create: vi.fn().mockResolvedValue({ id: SHEET_ID }),
     },
     spreadsheetCell: {
       findMany: vi.fn().mockResolvedValue([
@@ -47,6 +49,9 @@ function setup() {
       findMany: vi.fn().mockResolvedValue([{ id: 'user-1', name: 'Ali' }]),
     },
   };
+  Object.assign(prisma, {
+    $transaction: vi.fn((fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
+  });
   const audit = { log: vi.fn() };
   const service = new SpreadsheetsService(
     prisma as never,
@@ -110,6 +115,29 @@ describe('SpreadsheetsService', () => {
     });
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'SPREADSHEET_DELETED' }),
+    );
+  });
+
+  it('creates a blank spreadsheet with one empty sheet and audits it', async () => {
+    const { service, prisma, audit } = setup();
+    await runInTenant(() => service.createBlank({ name: 'Bütçe' }));
+    expect(prisma.spreadsheet.create).toHaveBeenCalledWith({
+      data: { name: 'Bütçe', originalFileName: '', createdById: 'user-1' },
+    });
+    expect(prisma.spreadsheetSheet.create).toHaveBeenCalledWith({
+      data: {
+        spreadsheetId: SPREADSHEET_ID,
+        name: 'Sayfa1',
+        ordinal: 0,
+        rowCount: 0,
+        colCount: 0,
+      },
+    });
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'SPREADSHEET_CREATED',
+        entityId: SPREADSHEET_ID,
+      }),
     );
   });
 });

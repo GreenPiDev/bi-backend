@@ -13,6 +13,7 @@ import { RealtimeService } from '../../core/realtime/realtime.service';
 import { TenantContext } from '../../core/tenant/tenant-context';
 import { AuditService } from '../audit/audit.service';
 import type {
+  CreateBlankSpreadsheetDto,
   SpreadsheetQueryDto,
   UpdateSpreadsheetDto,
 } from './dto/spreadsheet.dto';
@@ -271,6 +272,45 @@ export class SpreadsheetsService {
         fileName: originalFileName,
         sheetCount: sheets.length,
       },
+    });
+    return this.getById(spreadsheetId);
+  }
+
+  /** Dosyasiz, tek bos sayfali tablo; grid bos sayfayi varsayilan boyutta gosterir,
+   * satir/sutun sayisi hucreler kaydedildikce buyur. originalFileName bos kalir. */
+  async createBlank(
+    dto: CreateBlankSpreadsheetDto,
+  ): Promise<SpreadsheetDetailView> {
+    const { userId } = TenantContext.getOrThrow();
+    const spreadsheetId = await this.prisma.$transaction(async (tx) => {
+      const spreadsheet = await tx.spreadsheet.create({
+        data: {
+          name: dto.name,
+          originalFileName: '',
+          createdById: userId,
+        } as never,
+      });
+      await this.insertSheets(
+        tx,
+        spreadsheet.id,
+        [
+          {
+            name: 'Sayfa1',
+            rowCount: 0,
+            colCount: 0,
+            colWidths: {},
+            cells: [],
+          },
+        ],
+        userId,
+      );
+      return spreadsheet.id;
+    });
+    await this.audit.log({
+      action: 'SPREADSHEET_CREATED',
+      entity: SPREADSHEET_AUDIT_ENTITY,
+      entityId: spreadsheetId,
+      meta: { spreadsheetName: dto.name, sheetCount: 1 },
     });
     return this.getById(spreadsheetId);
   }

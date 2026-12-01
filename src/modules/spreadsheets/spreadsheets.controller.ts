@@ -29,12 +29,14 @@ import { AppException } from '../../core/errors/app.exception';
 import { ZodValidationPipe } from '../../core/pipes/zod-validation.pipe';
 import { detectDataSourceType } from '../datasources/file-signature';
 import {
+  CreateBlankSpreadsheetSchema,
   SaveSpreadsheetChangesSchema,
   SpreadsheetNameSchema,
   SpreadsheetQuerySchema,
   UpdateColumnWidthsSchema,
   UpdateHiddenColumnsSchema,
   UpdateSpreadsheetSchema,
+  type CreateBlankSpreadsheetDto,
   type SaveSpreadsheetChangesDto,
   type UpdateColumnWidthsDto,
   type UpdateHiddenColumnsDto,
@@ -152,6 +154,15 @@ export class SpreadsheetsController {
     } finally {
       await fsPromises.unlink(file.path).catch(() => undefined);
     }
+  }
+
+  @Post('blank')
+  @RequiresPermission('spreadsheets', 'CREATE')
+  createBlank(
+    @Body(new ZodValidationPipe(CreateBlankSpreadsheetSchema))
+    dto: CreateBlankSpreadsheetDto,
+  ): Promise<SpreadsheetDetailView> {
+    return this.spreadsheets.createBlank(dto);
   }
 
   @Put(':id/file')
