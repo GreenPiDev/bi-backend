@@ -33,9 +33,11 @@ import {
   SpreadsheetNameSchema,
   SpreadsheetQuerySchema,
   UpdateColumnWidthsSchema,
+  UpdateHiddenColumnsSchema,
   UpdateSpreadsheetSchema,
   type SaveSpreadsheetChangesDto,
   type UpdateColumnWidthsDto,
+  type UpdateHiddenColumnsDto,
   type SpreadsheetQueryDto,
   type UpdateSpreadsheetDto,
 } from './dto/spreadsheet.dto';
@@ -47,7 +49,7 @@ import type {
   SaveSpreadsheetChangesResult,
   SpreadsheetDetailView,
   SpreadsheetSummaryView,
-  UpdateColumnWidthsResult,
+  SpreadsheetColumnsState,
 } from './spreadsheet.types';
 import { SpreadsheetsService } from './spreadsheets.service';
 
@@ -209,8 +211,19 @@ export class SpreadsheetsController {
     @Param('sheetId', ParseUUIDPipe) sheetId: string,
     @Body(new ZodValidationPipe(UpdateColumnWidthsSchema))
     dto: UpdateColumnWidthsDto,
-  ): Promise<UpdateColumnWidthsResult> {
+  ): Promise<SpreadsheetColumnsState> {
     return this.layout.updateColumnWidths(id, sheetId, dto);
+  }
+
+  @Patch(':id/sheets/:sheetId/hidden-columns')
+  @RequiresPermission('spreadsheets', 'UPDATE')
+  updateHiddenColumns(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('sheetId', ParseUUIDPipe) sheetId: string,
+    @Body(new ZodValidationPipe(UpdateHiddenColumnsSchema))
+    dto: UpdateHiddenColumnsDto,
+  ): Promise<SpreadsheetColumnsState> {
+    return this.layout.updateHiddenColumns(id, sheetId, dto);
   }
 
   @Delete(':id')

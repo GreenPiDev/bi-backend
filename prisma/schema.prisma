@@ -2846,6 +2846,9 @@ model SpreadsheetSheet {
   /// Sutun genislikleri (px), { "<col>": genislik } - yoksa varsayilan genislik.
   /// Tum kullanicilar icin ortak (kisisel degil).
   colWidths     Json?
+  /// Gizli sutunlar (0-based indeks). Tum kullanicilar icin ortak; yuklenen dosyadaki
+  /// gizleme bilgisi alinmaz (kullanici karari, bkz. docs/VARSAYIMLAR.md V88 eki).
+  hiddenCols    Int[]  @default([])
 
   spreadsheet Spreadsheet       @relation(fields: [spreadsheetId], references: [id], onDelete: Cascade)
   cells       SpreadsheetCell[]

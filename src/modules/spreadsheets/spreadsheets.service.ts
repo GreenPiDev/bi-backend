@@ -134,6 +134,7 @@ export class SpreadsheetsService {
         rowCount: s.rowCount,
         colCount: s.colCount,
         colWidths: parseColWidths(s.colWidths),
+        hiddenCols: s.hiddenCols,
       })),
     };
   }
@@ -184,6 +185,7 @@ export class SpreadsheetsService {
       for (const [col, px] of Object.entries(parseColWidths(sheet.colWidths))) {
         ws.getColumn(Number(col) + 1).width = Math.max(1, px / 7);
       }
+      for (const col of sheet.hiddenCols) ws.getColumn(col + 1).hidden = true;
       const cells = await this.prisma.spreadsheetCell.findMany({
         where: { sheetId: sheet.id },
         select: {

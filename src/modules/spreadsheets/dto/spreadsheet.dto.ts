@@ -86,3 +86,20 @@ export const UpdateColumnWidthsSchema = z.object({
     .max(MAX_COLS_PER_SHEET),
 });
 export type UpdateColumnWidthsDto = z.infer<typeof UpdateColumnWidthsSchema>;
+
+/** hidden=true -> verilen sutunlari gizle, false -> goster. Delta olarak gelir ki iki
+ * kisi ayni anda farkli sutunlari gizlerse biri digerininkini ezmesin. */
+export const UpdateHiddenColumnsSchema = z.object({
+  cols: z
+    .array(
+      z
+        .number()
+        .int()
+        .min(0)
+        .max(MAX_COLS_PER_SHEET - 1),
+    )
+    .min(1)
+    .max(MAX_COLS_PER_SHEET),
+  hidden: z.boolean(),
+});
+export type UpdateHiddenColumnsDto = z.infer<typeof UpdateHiddenColumnsSchema>;

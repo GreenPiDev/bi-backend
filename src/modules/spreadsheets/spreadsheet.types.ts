@@ -6,6 +6,8 @@ export interface SpreadsheetSheetView {
   colCount: number;
   /** { "<col>": px } - tanimsiz sutun varsayilan genislikte. */
   colWidths: Record<string, number>;
+  /** Gizli sutunlar (0-based, artan sirada) - tum kullanicilar icin ortak. */
+  hiddenCols: number[];
 }
 
 export interface SpreadsheetSummaryView {
@@ -61,6 +63,8 @@ export interface SaveSpreadsheetChangesResult {
   cells: CompactCell[];
 }
 
-export interface UpdateColumnWidthsResult {
+/** Sutun gorunum durumu (genislik + gizleme); iki uc da tamamini dondurur ve yayinlar. */
+export interface SpreadsheetColumnsState {
   colWidths: Record<string, number>;
+  hiddenCols: number[];
 }
