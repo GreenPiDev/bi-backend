@@ -52,6 +52,11 @@ import {
 } from '../tenant-settings/tenant-settings.constants';
 import { QuotesCacheService } from './quotes-cache.service';
 import { computeQuoteGrandTotalForSort } from './quote-grand-total.util';
+import {
+  assertSpreadsheetUpdateAllowed,
+  spreadsheetQuoteData,
+  spreadsheetRevisionItems,
+} from './quote-spreadsheet.util';
 import type {
   ApproveQuoteDto,
   CreateQuoteDto,
@@ -76,6 +81,17 @@ const SORTABLE_FIELDS = [
 // COMPUTED_SORT_FIELDS deseniyle ayni).
 const COMPUTED_SORT_FIELDS = new Set<string>(['grandTotal']);
 const QUOTE_NUMBER_CREATE_RETRIES = 5;
+
+/** Liste yanitinda Excel tablolu tekliflerin (bkz. Quote.itemsSpreadsheet) donmus tablosu
+ * gonderilmez - satir basina onlarca KB tutabilir, liste/istatistik ekranlari kullanmaz;
+ * detay (getById/getPrintData) tam halini dondurur. */
+const LIST_OMIT = { itemsSpreadsheet: true } as const;
+
+function withoutSpreadsheet<T extends object>(
+  rows: T[],
+): (T & { itemsSpreadsheet: null })[] {
+  return rows.map((row) => ({ ...row, itemsSpreadsheet: null }));
+}
 
 const QUOTE_INCLUDE = {
   account: true,
@@ -701,6 +717,13 @@ export class QuotesService {
   private buildRevisionSnapshot(
     quote: QuoteWithDetails,
   ): QuoteRevisionSnapshot {
+    if (quote.itemsSpreadsheet != null) {
+      return {
+        items: spreadsheetRevisionItems(quote),
+        quoteCurrency: quote.quoteCurrency,
+        exchangeRates: null,
+      };
+    }
     return {
       items: quote.items.map((item) => ({
         productName: item.product.name,
@@ -1133,6 +1156,7 @@ export class QuotesService {
       const all = await this.prisma.quote.findMany({
         where,
         include: QUOTE_INCLUDE,
+        omit: LIST_OMIT,
       });
       all.sort((a, b) => {
         const diff =
@@ -1145,7 +1169,7 @@ export class QuotesService {
         (page - 1) * pageSize + pageSize,
       );
       const result = {
-        data: await this.attachCreatedByNames(pageRows),
+        data: await this.attachCreatedByNames(withoutSpreadsheet(pageRows)),
         meta: {
           page,
           pageSize,
@@ -1164,12 +1188,13 @@ export class QuotesService {
         take: pageSize,
         orderBy: { [field]: direction },
         include: QUOTE_INCLUDE,
+        omit: LIST_OMIT,
       }),
       this.prisma.quote.count({ where }),
     ]);
 
     const result = {
-      data: await this.attachCreatedByNames(data),
+      data: await this.attachCreatedByNames(withoutSpreadsheet(data)),
       meta: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) },
     };
     await this.quotesCache.set(query, result);
@@ -1402,7 +1427,9 @@ export class QuotesService {
             }
           }
 
-          const { items } = await this.resolveItems(tx, dto.items);
+          const items = dto.spreadsheetInput
+            ? []
+            : (await this.resolveItems(tx, dto.items)).items;
           this.assertExchangeRatesCoverItems(
             dto.quoteCurrency,
             items,
@@ -1445,6 +1472,9 @@ export class QuotesService {
               createdById,
               quoteCurrency: dto.quoteCurrency,
               exchangeRates: dto.exchangeRates ?? undefined,
+              ...(dto.spreadsheetInput
+                ? spreadsheetQuoteData(dto.spreadsheetInput)
+                : {}),
               items: { create: items },
             } as never,
           });
@@ -1558,8 +1588,10 @@ export class QuotesService {
      * (fiyat revizyonu) revizyon notu zorunludur - eski kalemler/kur, kaydetmeden
      * ONCE `existing`ten (henuz degismemis haliyle) snapshot'lanir.
      */
+    assertSpreadsheetUpdateAllowed(existing, dto);
     const isRevisionSave =
-      existing.status === 'REVIZE' && dto.items !== undefined;
+      existing.status === 'REVIZE' &&
+      (dto.items !== undefined || dto.spreadsheetInput !== undefined);
     /** Teklif bu update ile ilk kez REVIZE durumuna cekiliyorsa (durum
      * dropdown'undan, isRevisionSave'den ayri - o zaten REVIZE'deyken kalem
      * kaydini konu alir), tum aktif kullanicilara bildirim gider. */
@@ -1626,7 +1658,7 @@ export class QuotesService {
         ? { exchangeRates: dto.exchangeRates }
         : {}),
       ...(dto.senderId !== undefined ? { senderId: dto.senderId } : {}),
-      ...(dto.groupItemsByProduct !== undefined
+      ...(dto.groupItemsByProduct !== undefined && !existing.itemsSpreadsheet
         ? { groupItemsByProduct: dto.groupItemsByProduct }
         : {}),
       ...(dto.groupPricingEnabled !== undefined
@@ -1634,6 +1666,9 @@ export class QuotesService {
         : {}),
       ...(dto.groupPrices !== undefined
         ? { groupPrices: dto.groupPrices ?? Prisma.JsonNull }
+        : {}),
+      ...(dto.spreadsheetInput
+        ? spreadsheetQuoteData(dto.spreadsheetInput)
         : {}),
       ...(isRevisionSave
         ? {

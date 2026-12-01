@@ -4,6 +4,7 @@ import {
   CurrencyCodeSchema,
   OpportunityStageSchema,
 } from '../../opportunities/dto/opportunity.dto';
+import { QuoteSpreadsheetInputSchema } from './quote-spreadsheet.dto';
 
 /** Q3/A1-genislemesi: teklifin tek bir genel toplamini gosterebilmek icin secilen
  * hedef para birimi ve kalem para birimlerinden bu hedefe cevrim kuru snapshot'i
@@ -76,70 +77,87 @@ const QuoteOpportunityInputSchema = z.object({
     .optional(),
 });
 
-export const CreateQuoteSchema = z.object({
-  accountId: z.string().uuid(),
-  /** S3'un muhatap kisisi (bkz. docs/VARSAYIMLAR.md V28) - opsiyonel, verilirse
-   * accountId'ye ait bir kisi olmalidir. */
-  contactId: z.string().uuid().optional(),
-  /** Ust sinir 200'du - gruplu Excel ice aktarmada (V86) 17 grup / 314 kalemlik gercek
-   * bir pano teklifi bunu asti. 2000 + main.ts'teki 2mb JSON govde siniri birlikte. */
-  items: z
-    .array(QuoteItemInputSchema)
-    .min(1, 'En az bir urun satiri eklenmelidir.')
-    .max(MAX_QUOTE_ITEMS),
-  opportunity: QuoteOpportunityInputSchema.optional(),
-  /** Kullanicinin elle girdigi teklif tarihi - quoteNumber'in gun-icinde-sayaci
-   * icin kullandigi sistem tarihinden bagimsizdir. */
-  quoteDate: z.coerce.date(),
-  /** Serbest metin, orn. "3 is gunu", "2 hafta", "2-3 hafta". */
-  leadTime: z.string().trim().max(200).optional(),
-  /** Serbest metin, orn. "15 gun", "1 ay", "30.11.2026'a kadar" - leadTime ile ayni desen. */
-  validityPeriod: z.string().trim().max(200).optional(),
-  /** Tenant'in tanimladigi listeye karsi dogrulanir, bkz. QuotesService.assertValidPaymentMethod. */
-  paymentMethod: z.string().trim().max(200).optional(),
-  title: z.string().trim().max(200).optional(),
-  paymentTerms: z.string().trim().max(4000).optional(),
-  salesTerms: z.string().trim().max(4000).optional(),
-  deliveryTerms: z.string().trim().max(4000).optional(),
-  generalTerms: z.string().trim().max(4000).optional(),
-  /** Tenant'in crm_iban_options listesinden coklu secilir, teklife snapshot
-   * olarak kopyalanir (bkz. QuotesService.resolveIbanSnapshot). ibanOptionGroupIds
-   * ile birlikte verilebilir - gruptaki ve tek tek secilen TUM hesaplar
-   * birlestirilir (kullanici talebi: birden fazla grup/hesap ayni teklife
-   * eklenebilmeli). */
-  ibanOptionIds: z.array(z.string().uuid()).max(20).optional(),
-  /** Tenant'in crm_iban_option_groups listesinden coklu secilir - secilen her
-   * gruptaki TUM hesaplar teklife snapshot olarak kopyalanir (kullanici talebi,
-   * bkz. IbanOptionGroup doc comment'i). ibanOptionIds ile birlikte verilebilir. */
-  ibanOptionGroupIds: z.array(z.string().uuid()).max(20).optional(),
-  /** Kalemler quoteCurrency disinda bir para biriminde iceriyorsa zorunlu -
-   * QuotesService.assertExchangeRatesCoverItems dogrular. */
-  quoteCurrency: CurrencyCodeSchema.default('TRY'),
-  exchangeRates: QuoteExchangeRatesSchema.optional(),
-  /** Ad-hoc: markali PDF sablonu (bkz. docs/VARSAYIMLAR.md V41). Verilmezse
-   * tenant'in varsayilan sablonu otomatik atanir (varsa) - bkz. QuotesService.create. */
-  templateId: z.string().uuid().nullable().optional(),
-  /** Teklifin "gonderen"i (PDF'te gosterilen temsilci) - frontend varsayilan
-   * olarak isteği yapan kullaniciyi onceden secili gosterir ama degistirilebilir,
-   * bu yuzden zorunlu (createdById'den bagimsiz, bkz. Quote.senderId doc comment'i). */
-  senderId: z.string().uuid(),
-  /** Ad-hoc "Ürünleri Gruplayarak Ekle" checkbox'ı - bkz. Quote.groupItemsByProduct
-   * doc comment'i. */
-  groupItemsByProduct: z.boolean().optional(),
-  /** "Gruba fiyat atamasi yap" - bkz. Quote.groupPricingEnabled doc comment'i. */
-  groupPricingEnabled: z.boolean().optional(),
-  /** { [groupName]: KDV dahil tutar } - bkz. Quote.groupPrices. */
-  groupPrices: z
-    .record(z.string().max(200), z.number().nonnegative().max(1e12))
-    .nullable()
-    .optional(),
-});
+export const CreateQuoteSchema = z
+  .object({
+    accountId: z.string().uuid(),
+    /** S3'un muhatap kisisi (bkz. docs/VARSAYIMLAR.md V28) - opsiyonel, verilirse
+     * accountId'ye ait bir kisi olmalidir. */
+    contactId: z.string().uuid().optional(),
+    /** Ust sinir 200'du - gruplu Excel ice aktarmada (V86) 17 grup / 314 kalemlik gercek
+     * bir pano teklifi bunu asti. 2000 + main.ts'teki 2mb JSON govde siniri birlikte. */
+    /** "Teklife dok" (spreadsheetInput dolu) tekliflerde bos gonderilir; aksi halde en az
+     * bir satir zorunlu (asagidaki refine). */
+    items: z.array(QuoteItemInputSchema).max(MAX_QUOTE_ITEMS).default([]),
+    /** "Teklife dok" - E-Tablodan gelen kalem tablosu + sistem ici tutar (bkz.
+     * Quote.itemsSpreadsheet doc comment'i). Verilirse items bos olmalidir. */
+    spreadsheetInput: QuoteSpreadsheetInputSchema.optional(),
+    opportunity: QuoteOpportunityInputSchema.optional(),
+    /** Kullanicinin elle girdigi teklif tarihi - quoteNumber'in gun-icinde-sayaci
+     * icin kullandigi sistem tarihinden bagimsizdir. */
+    quoteDate: z.coerce.date(),
+    /** Serbest metin, orn. "3 is gunu", "2 hafta", "2-3 hafta". */
+    leadTime: z.string().trim().max(200).optional(),
+    /** Serbest metin, orn. "15 gun", "1 ay", "30.11.2026'a kadar" - leadTime ile ayni desen. */
+    validityPeriod: z.string().trim().max(200).optional(),
+    /** Tenant'in tanimladigi listeye karsi dogrulanir, bkz. QuotesService.assertValidPaymentMethod. */
+    paymentMethod: z.string().trim().max(200).optional(),
+    title: z.string().trim().max(200).optional(),
+    paymentTerms: z.string().trim().max(4000).optional(),
+    salesTerms: z.string().trim().max(4000).optional(),
+    deliveryTerms: z.string().trim().max(4000).optional(),
+    generalTerms: z.string().trim().max(4000).optional(),
+    /** Tenant'in crm_iban_options listesinden coklu secilir, teklife snapshot
+     * olarak kopyalanir (bkz. QuotesService.resolveIbanSnapshot). ibanOptionGroupIds
+     * ile birlikte verilebilir - gruptaki ve tek tek secilen TUM hesaplar
+     * birlestirilir (kullanici talebi: birden fazla grup/hesap ayni teklife
+     * eklenebilmeli). */
+    ibanOptionIds: z.array(z.string().uuid()).max(20).optional(),
+    /** Tenant'in crm_iban_option_groups listesinden coklu secilir - secilen her
+     * gruptaki TUM hesaplar teklife snapshot olarak kopyalanir (kullanici talebi,
+     * bkz. IbanOptionGroup doc comment'i). ibanOptionIds ile birlikte verilebilir. */
+    ibanOptionGroupIds: z.array(z.string().uuid()).max(20).optional(),
+    /** Kalemler quoteCurrency disinda bir para biriminde iceriyorsa zorunlu -
+     * QuotesService.assertExchangeRatesCoverItems dogrular. */
+    quoteCurrency: CurrencyCodeSchema.default('TRY'),
+    exchangeRates: QuoteExchangeRatesSchema.optional(),
+    /** Ad-hoc: markali PDF sablonu (bkz. docs/VARSAYIMLAR.md V41). Verilmezse
+     * tenant'in varsayilan sablonu otomatik atanir (varsa) - bkz. QuotesService.create. */
+    templateId: z.string().uuid().nullable().optional(),
+    /** Teklifin "gonderen"i (PDF'te gosterilen temsilci) - frontend varsayilan
+     * olarak isteği yapan kullaniciyi onceden secili gosterir ama degistirilebilir,
+     * bu yuzden zorunlu (createdById'den bagimsiz, bkz. Quote.senderId doc comment'i). */
+    senderId: z.string().uuid(),
+    /** Ad-hoc "Ürünleri Gruplayarak Ekle" checkbox'ı - bkz. Quote.groupItemsByProduct
+     * doc comment'i. */
+    groupItemsByProduct: z.boolean().optional(),
+    /** "Gruba fiyat atamasi yap" - bkz. Quote.groupPricingEnabled doc comment'i. */
+    groupPricingEnabled: z.boolean().optional(),
+    /** { [groupName]: KDV dahil tutar } - bkz. Quote.groupPrices. */
+    groupPrices: z
+      .record(z.string().max(200), z.number().nonnegative().max(1e12))
+      .nullable()
+      .optional(),
+  })
+  .refine((dto) => dto.spreadsheetInput !== undefined || dto.items.length > 0, {
+    message: 'En az bir urun satiri eklenmelidir.',
+    path: ['items'],
+  })
+  .refine(
+    (dto) => dto.spreadsheetInput === undefined || dto.items.length === 0,
+    {
+      message: 'Excel tablolu teklifte urun satiri gonderilemez.',
+      path: ['items'],
+    },
+  );
 export type CreateQuoteDto = z.infer<typeof CreateQuoteSchema>;
 export type QuoteItemInputDto = z.infer<typeof QuoteItemInputSchema>;
 
 export const UpdateQuoteSchema = z
   .object({
     items: z.array(QuoteItemInputSchema).min(1).max(MAX_QUOTE_ITEMS).optional(),
+    /** Sadece zaten Excel tablolu (itemsSpreadsheet dolu) bir teklifte gecerlidir -
+     * tabloyu ve sistem ici tutari birlikte degistirir (bkz. QuotesService.update). */
+    spreadsheetInput: QuoteSpreadsheetInputSchema.optional(),
     /** /teklifler listesindeki durum dropdown'undan gelen dogrudan durum degisikligi. */
     status: QuoteStatusSchema.optional(),
     /** Status 'APPROVED' ise zorunlu - hangi depodan otomatik dusulecegi (bkz.
