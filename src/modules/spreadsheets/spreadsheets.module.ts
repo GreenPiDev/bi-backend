@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { SpreadsheetChangesService } from './spreadsheet-changes.service';
 import { SpreadsheetLayoutService } from './spreadsheet-layout.service';
+import { SpreadsheetSheetsService } from './spreadsheet-sheets.service';
 import { SpreadsheetsController } from './spreadsheets.controller';
 import { SpreadsheetsService } from './spreadsheets.service';
 
@@ -10,6 +11,7 @@ import { SpreadsheetsService } from './spreadsheets.service';
     SpreadsheetsService,
     SpreadsheetChangesService,
     SpreadsheetLayoutService,
+    SpreadsheetSheetsService,
   ],
 })
 export class SpreadsheetsModule {}

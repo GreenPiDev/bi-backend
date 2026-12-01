@@ -13,3 +13,5 @@ export const SPREADSHEET_COLUMNS_UPDATED_EVENT = 'spreadsheets.columns.updated';
 export const MIN_COL_WIDTH = 30;
 export const MAX_COL_WIDTH = 1_000;
 export const SPREADSHEET_REPLACED_EVENT = 'spreadsheets.replaced';
+export const SPREADSHEET_SHEETS_UPDATED_EVENT = 'spreadsheets.sheets.updated';
+export const MAX_SHEETS_PER_SPREADSHEET = 50;

@@ -22,6 +22,16 @@ export const UpdateSpreadsheetSchema = z.object({
 });
 export type UpdateSpreadsheetDto = z.infer<typeof UpdateSpreadsheetSchema>;
 
+export const AddSpreadsheetSheetSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Sayfa adi zorunludur.')
+    .max(100, 'Sayfa adi en fazla 100 karakter olabilir.')
+    .optional(),
+});
+export type AddSpreadsheetSheetDto = z.infer<typeof AddSpreadsheetSheetSchema>;
+
 export const CreateBlankSpreadsheetSchema = z.object({
   name: SpreadsheetNameSchema,
 });

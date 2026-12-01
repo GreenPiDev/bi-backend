@@ -29,6 +29,7 @@ import { AppException } from '../../core/errors/app.exception';
 import { ZodValidationPipe } from '../../core/pipes/zod-validation.pipe';
 import { detectDataSourceType } from '../datasources/file-signature';
 import {
+  AddSpreadsheetSheetSchema,
   CreateBlankSpreadsheetSchema,
   SaveSpreadsheetChangesSchema,
   SpreadsheetNameSchema,
@@ -36,6 +37,7 @@ import {
   UpdateColumnWidthsSchema,
   UpdateHiddenColumnsSchema,
   UpdateSpreadsheetSchema,
+  type AddSpreadsheetSheetDto,
   type CreateBlankSpreadsheetDto,
   type SaveSpreadsheetChangesDto,
   type UpdateColumnWidthsDto,
@@ -45,11 +47,13 @@ import {
 } from './dto/spreadsheet.dto';
 import { SpreadsheetChangesService } from './spreadsheet-changes.service';
 import { SpreadsheetLayoutService } from './spreadsheet-layout.service';
+import { SpreadsheetSheetsService } from './spreadsheet-sheets.service';
 import { MAX_SPREADSHEET_UPLOAD_BYTES } from './spreadsheets.constants';
 import type {
   CompactCell,
   SaveSpreadsheetChangesResult,
   SpreadsheetDetailView,
+  SpreadsheetSheetView,
   SpreadsheetSummaryView,
   SpreadsheetColumnsState,
 } from './spreadsheet.types';
@@ -74,6 +78,7 @@ export class SpreadsheetsController {
     private readonly spreadsheets: SpreadsheetsService,
     private readonly changes: SpreadsheetChangesService,
     private readonly layout: SpreadsheetLayoutService,
+    private readonly sheets: SpreadsheetSheetsService,
   ) {}
 
   @Get()
@@ -202,6 +207,16 @@ export class SpreadsheetsController {
     dto: UpdateSpreadsheetDto,
   ): Promise<SpreadsheetDetailView> {
     return this.spreadsheets.rename(id, dto);
+  }
+
+  @Post(':id/sheets')
+  @RequiresPermission('spreadsheets', 'UPDATE')
+  addSheet(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(AddSpreadsheetSheetSchema))
+    dto: AddSpreadsheetSheetDto,
+  ): Promise<SpreadsheetSheetView> {
+    return this.sheets.addSheet(id, dto);
   }
 
   @Post(':id/sheets/:sheetId/changes')
