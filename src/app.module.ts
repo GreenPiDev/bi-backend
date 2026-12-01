@@ -64,6 +64,7 @@ import { QueryModule } from './modules/query/query.module';
 import { QuotesModule } from './modules/quotes/quotes.module';
 import { QuoteImportsModule } from './modules/quote-imports/quote-imports.module';
 import { QuoteTemplatesModule } from './modules/quote-templates/quote-templates.module';
+import { QuoteExcelTemplatesModule } from './modules/quote-excel-templates/quote-excel-templates.module';
 import { ReminderTypeOptionsModule } from './modules/reminder-type-options/reminder-type-options.module';
 import { SalesOrdersModule } from './modules/sales-orders/sales-orders.module';
 import { ReportsModule } from './modules/reports/reports.module';
@@ -137,6 +138,7 @@ import { WidgetsModule } from './modules/widgets/widgets.module';
     QuotesModule,
     QuoteImportsModule,
     QuoteTemplatesModule,
+    QuoteExcelTemplatesModule,
     PostSaleCasesModule,
     SurveysModule,
     PublicSurveysModule,

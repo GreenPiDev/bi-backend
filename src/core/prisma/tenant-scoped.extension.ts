@@ -37,6 +37,7 @@ const TENANT_SCOPED_MODELS = new Set<Prisma.ModelName>([
   'ProductList',
   'Quote',
   'QuoteTemplate',
+  'QuoteExcelTemplate',
   'PostSaleCase',
   'PostSaleFeedbackNote',
   'FeedbackSurvey',
@@ -84,6 +85,7 @@ const SOFT_DELETE_MODELS = new Set<Prisma.ModelName>([
   'Survey',
   'Note',
   'Spreadsheet',
+  'QuoteExcelTemplate',
 ]);
 
 const READ_OPERATIONS = new Set([

@@ -89,6 +89,8 @@ export type QuoteManualTotalsDto = z.infer<typeof QuoteManualTotalsSchema>;
 export const QuoteSpreadsheetInputSchema = z.object({
   spreadsheet: QuoteSpreadsheetSchema,
   totals: QuoteManualTotalsSchema,
+  /** Musteri Excel sablonu (V92) - tablo sablonun kalem sutunlariyla uretildiyse. */
+  excelTemplateId: z.string().uuid().nullable().optional(),
 });
 export type QuoteSpreadsheetInputDto = z.infer<
   typeof QuoteSpreadsheetInputSchema

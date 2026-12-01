@@ -313,6 +313,7 @@ model Tenant {
   productLists                ProductList[]
   quotes                      Quote[]
   quoteTemplates              QuoteTemplate[]
+  quoteExcelTemplates         QuoteExcelTemplate[]
   postSaleCases               PostSaleCase[]
   feedbackSurveys             FeedbackSurvey[]
   postSaleFeedbackNotes       PostSaleFeedbackNote[]
@@ -1363,6 +1364,12 @@ model Quote {
    */
   itemsSpreadsheet    Json?
   /**
+   * Musteri Excel sablonu (bkz. QuoteExcelTemplate, docs/VARSAYIMLAR.md V92). Doluysa
+   * itemsSpreadsheet sablonun kalem sutunlariyla uretilmistir ve teklif, sablonun
+   * orijinal dosyasi doldurularak .xlsx olarak indirilebilir.
+   */
+  excelTemplateId     String?
+  /**
    * Kalemler farkli para birimlerinde olabilir (Product.currency) - teklifin TEK bir
    * genel toplamini gosterebilmek icin kullanicinin sectigi hedef para birimi. Item
    * para birimlerinden biriyle ayni olmak zorunda degil.
@@ -1441,6 +1448,7 @@ model Quote {
   contact        Contact?             @relation(fields: [contactId], references: [id])
   project        Project?             @relation(fields: [projectId], references: [id])
   template       QuoteTemplate?       @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  excelTemplate  QuoteExcelTemplate?  @relation(fields: [excelTemplateId], references: [id], onDelete: SetNull)
   items          QuoteItem[]
   opportunity    Opportunity?
   postSaleCase   PostSaleCase?
@@ -1535,6 +1543,34 @@ model QuoteTemplate {
   @@index([tenantId])
   @@index([tenantId, isDefault])
   @@map("crm_quote_templates")
+}
+
+/**
+ * Musterinin kendi Excel teklif formu (bkz. docs/VARSAYIMLAR.md V92). Orijinal .xlsx R2'de
+ * hic degistirilmeden saklanir (fileKey); teklif indirilirken bu dosyanin kopyasi acilip
+ * sadece eslenen hucrelere deger yazilir. preview: esleme ekrani icin yuklemede bir kez
+ * cikarilan salt-okunur gorunum (hucre metni/kalin/zemin/kenarlik/birlesik hucre).
+ * mapping: { sheetName, fields: [{ row, col, field }], items: { headerRow, firstRow,
+ * lastRow, columns: [{ col, label }] } | null } - satir/sutun 0-based.
+ */
+model QuoteExcelTemplate {
+  id               String    @id @default(uuid())
+  tenantId         String
+  name             String
+  originalFileName String
+  fileKey          String
+  preview          Json
+  mapping          Json
+  createdById      String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+
+  tenant Tenant  @relation(fields: [tenantId], references: [id])
+  quotes Quote[]
+
+  @@index([tenantId, deletedAt])
+  @@map("crm_quote_excel_templates")
 }
 
 /**

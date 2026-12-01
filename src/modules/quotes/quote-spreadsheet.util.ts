@@ -18,7 +18,34 @@ export function spreadsheetQuoteData(input: QuoteSpreadsheetInputDto) {
     manualCurrency: input.totals.manualCurrency,
     groupItemsByProduct: false,
     groupPricingEnabled: false,
+    ...(input.excelTemplateId !== undefined
+      ? { excelTemplateId: input.excelTemplateId }
+      : {}),
   };
+}
+
+interface ExcelTemplateLookup {
+  quoteExcelTemplate: {
+    findFirst(args: { where: { id: string } }): Promise<unknown>;
+  };
+}
+
+/** Secilen Excel sablonu bu tenant'ta var olmali (tenant-scoped findFirst, silinmisler
+ * haric) - baska tenant'in sablon id'si 400 doner. */
+export async function assertExcelTemplateUsable(
+  prisma: ExcelTemplateLookup,
+  input: QuoteSpreadsheetInputDto | undefined,
+): Promise<void> {
+  const id = input?.excelTemplateId;
+  if (!id) return;
+  const template = await prisma.quoteExcelTemplate.findFirst({ where: { id } });
+  if (!template) {
+    throw new AppException(
+      'QUOTE_EXCEL_TEMPLATE_NOT_FOUND',
+      'Secilen Excel sablonu bulunamadi.',
+      HttpStatus.BAD_REQUEST,
+    );
+  }
 }
 
 interface ExistingQuoteShape {

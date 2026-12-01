@@ -55,6 +55,7 @@ import { computeQuoteGrandTotalForSort } from './quote-grand-total.util';
 import {
   assertSpreadsheetUpdateAllowed,
   spreadsheetQuoteData,
+  assertExcelTemplateUsable,
   spreadsheetRevisionItems,
 } from './quote-spreadsheet.util';
 import type {
@@ -1427,6 +1428,7 @@ export class QuotesService {
             }
           }
 
+          await assertExcelTemplateUsable(tx, dto.spreadsheetInput);
           const items = dto.spreadsheetInput
             ? []
             : (await this.resolveItems(tx, dto.items)).items;
@@ -1589,6 +1591,7 @@ export class QuotesService {
      * ONCE `existing`ten (henuz degismemis haliyle) snapshot'lanir.
      */
     assertSpreadsheetUpdateAllowed(existing, dto);
+    await assertExcelTemplateUsable(this.prisma, dto.spreadsheetInput);
     const isRevisionSave =
       existing.status === 'REVIZE' &&
       (dto.items !== undefined || dto.spreadsheetInput !== undefined);
