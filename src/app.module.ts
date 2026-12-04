@@ -24,6 +24,7 @@ import { ChatbotModule } from './modules/chatbot/chatbot.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
 import { DashboardsModule } from './modules/dashboards/dashboards.module';
 import { DemoAccountsModule } from './modules/demo-accounts/demo-accounts.module';
+import { ContactSubmissionsModule } from './modules/contact-submissions/contact-submissions.module';
 import { DatasetsModule } from './modules/datasets/datasets.module';
 import { DatasourcesModule } from './modules/datasources/datasources.module';
 import { DepartmentOptionsModule } from './modules/department-options/department-options.module';
@@ -103,6 +104,7 @@ import { WidgetsModule } from './modules/widgets/widgets.module';
     QueryModule,
     DashboardsModule,
     DemoAccountsModule,
+    ContactSubmissionsModule,
     WidgetsModule,
     OnboardingModule,
     ExportsModule,

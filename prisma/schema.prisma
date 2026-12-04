@@ -2921,3 +2921,32 @@ model SpreadsheetCell {
   @@unique([sheetId, row, col])
   @@map("spreadsheet_cells")
 }
+
+enum ContactSubmissionSource {
+  /// Tanitim sayfasindaki "Demo Iste" formu
+  LANDING_DEMO_REQUEST
+  /// Suresi dolan demo hesabinin "Beni arayin" talebi
+  DEMO_EXTENSION_REQUEST
+}
+
+/**
+ * Kimliksiz iletisim formlarindan gelen talepler. Platform seviyesindedir (tenantId
+ * tasimaz) - sadece super admin ham PrismaService ile okur. E-posta bildirimi frontend'den
+ * web3forms ile ayrica gider; bu tablo talebin panelde de gorunmesi icindir.
+ */
+model ContactSubmission {
+  id        String                  @id @default(uuid())
+  source    ContactSubmissionSource
+  name      String
+  company   String?
+  email     String
+  phone     String?
+  message   String?
+  ip        String?
+  /// Super admin "islendi" olarak isaretleyince dolar; null = bekliyor.
+  handledAt DateTime?
+  createdAt DateTime                @default(now())
+
+  @@index([createdAt])
+  @@map("contact_submissions")
+}
