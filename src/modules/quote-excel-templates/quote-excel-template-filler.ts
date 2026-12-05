@@ -25,8 +25,10 @@ export interface FillTemplateInput {
   items: ItemsSnapshot | null;
 }
 
+/** Buyuk/kucuk harf duyarsiz karsilastirma. i/ı/I/İ ayrimi bilerek yok sayilir: basliklar
+ * Turkce karaktersiz ("aciklama") ya da Ingilizce ("unit" / "UNIT") yazilmis olabilir. */
 const normalizeLabel = (label: string) =>
-  label.trim().toLocaleUpperCase('tr-TR');
+  label.trim().toLocaleUpperCase('tr-TR').replaceAll('İ', 'I');
 
 /**
  * "12,5" / "1.234,56" (TR) ve "12.5" sayi olarak yazilir ki sablondaki formuller
