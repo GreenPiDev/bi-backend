@@ -43,6 +43,11 @@ function createQuoteRow(overrides: Partial<Record<string, unknown>> = {}) {
     contactId: null,
     status: 'APPROVED',
     items: [],
+    // Bu mock'lar kalemsiz ama "icerikli" teklifleri temsil eder (durum gecis testleri
+    // kalem kurgusuna bagli degil) - eksik taslak kurali (quote-draft.util.ts) icin
+    // ITEMIZED + kalemsiz senaryo asagidaki ayri testlerde.
+    itemsEntryMode: 'MANUAL_TOTAL',
+    itemsSpreadsheet: null,
     account: {},
     contact: null,
     opportunity: null,
@@ -518,6 +523,55 @@ describe('QuotesService', () => {
     expect(surveyQueueAdd).toHaveBeenCalledWith('send-post-sale-survey', {
       postSaleCaseId: 'psc-1',
     });
+  });
+
+  function createServiceFor(quoteRow: unknown) {
+    const prisma = createPrisma({ quoteRow, products: [] });
+    const service = new QuotesService(
+      prisma as never,
+      fakeAudit,
+      fakeSurveyQueue,
+      fakeQuotesCache,
+      fakeOpportunitiesCache,
+      fakePostSaleCasesCache,
+      fakeSalesOrdersCache,
+      fakeProductsCache,
+      fakeFx,
+      fakeFileUrl,
+      fakeNotifications,
+      fakeStockItems,
+    );
+    return { prisma, service };
+  }
+
+  it('update: kalemsiz taslak teklif DRAFT disina cikarilamaz (QUOTE_HAS_NO_ITEMS)', async () => {
+    const { service } = createServiceFor(
+      createQuoteRow({ status: 'DRAFT', itemsEntryMode: 'ITEMIZED' }),
+    );
+    await expect(
+      service.update('quote-1', { status: 'SENT' } as never, 'user-1'),
+    ).rejects.toMatchObject({ code: 'QUOTE_HAS_NO_ITEMS' });
+  });
+
+  it('update: DRAFT disindaki teklifin kalemleri bosaltilamaz', async () => {
+    const { service } = createServiceFor(
+      createQuoteRow({ status: 'SENT', itemsEntryMode: 'ITEMIZED' }),
+    );
+    await expect(
+      service.update('quote-1', { items: [] } as never, 'user-1'),
+    ).rejects.toMatchObject({ code: 'QUOTE_HAS_NO_ITEMS' });
+  });
+
+  it('update: DRAFT kalan teklif kalemsiz kaydedilebilir (eksik taslak)', async () => {
+    const { prisma, service } = createServiceFor(
+      createQuoteRow({ status: 'DRAFT', itemsEntryMode: 'ITEMIZED' }),
+    );
+    await service.update(
+      'quote-1',
+      { items: [], title: 'Taslak' } as never,
+      'user-1',
+    );
+    expect(prisma.__tx.quote.update).toHaveBeenCalled();
   });
 
   it('update: SalesOrder zaten varsa tekrar olusturmaz (idempotent)', async () => {

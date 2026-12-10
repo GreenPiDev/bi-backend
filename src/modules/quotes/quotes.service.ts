@@ -51,6 +51,11 @@ import {
   POST_SALE_FOLLOW_UP_DAYS_KEY,
 } from '../tenant-settings/tenant-settings.constants';
 import { QuotesCacheService } from './quotes-cache.service';
+import {
+  assertQuoteHasContent,
+  QUOTE_EMPTY_ITEMS_MESSAGE,
+  QUOTE_EMPTY_STATUS_MESSAGE,
+} from './quote-draft.util';
 import { computeQuoteGrandTotalForSort } from './quote-grand-total.util';
 import {
   assertSpreadsheetUpdateAllowed,
@@ -1597,6 +1602,7 @@ export class QuotesService {
      * ONCE `existing`ten (henuz degismemis haliyle) snapshot'lanir.
      */
     assertSpreadsheetUpdateAllowed(existing, dto);
+    this.assertDraftContentRules(existing, dto);
     await assertExcelTemplateUsable(this.prisma, dto.spreadsheetInput);
     const isRevisionSave =
       existing.status === 'REVIZE' &&
@@ -1861,6 +1867,27 @@ export class QuotesService {
   }
 
   /** Q7: sadece onay bekleyen teklifler onaylanabilir/reddedilebilir. */
+  /**
+   * Eksik taslak degismezi (bkz. quote-draft.util.ts): kalemleri bosaltmak sadece
+   * DRAFT'ta kalan teklifte serbest; kalemsiz kalacak bir teklif DRAFT disina
+   * cikarilamaz.
+   */
+  private assertDraftContentRules(
+    existing: QuoteWithDetails,
+    dto: UpdateQuoteDto,
+  ): void {
+    const nextStatus = dto.status ?? existing.status;
+    const finalItemCount = dto.items?.length ?? existing.items.length;
+    if (nextStatus === 'DRAFT') return;
+    assertQuoteHasContent(
+      existing,
+      finalItemCount,
+      existing.status === 'DRAFT'
+        ? QUOTE_EMPTY_STATUS_MESSAGE
+        : QUOTE_EMPTY_ITEMS_MESSAGE,
+    );
+  }
+
   private async assertPendingApproval(id: string): Promise<QuoteWithDetails> {
     const quote = await this.getById(id);
     if (quote.status !== 'PENDING_APPROVAL') {

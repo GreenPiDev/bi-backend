@@ -13,6 +13,10 @@ import { DashboardPdfService } from './dashboard-pdf.service';
 import { setPdfTitleMetadata } from './pdf-metadata';
 import { buildQuotePdfFilename } from './quote-pdf-filename';
 import {
+  assertQuoteHasContent,
+  QUOTE_EMPTY_PDF_MESSAGE,
+} from '../quotes/quote-draft.util';
+import {
   QuotePdfService,
   type QuotePdfChromeColors,
 } from './quote-pdf.service';
@@ -117,6 +121,7 @@ export class ExportsService {
   /** Q6: Teklif PDF'i durumdan bagimsiz olarak her teklif icin alinabilir. */
   async exportQuotePdf(quoteId: string, user: RequestUser): Promise<Buffer> {
     const quote = await this.quotes.getById(quoteId);
+    assertQuoteHasContent(quote, quote.items.length, QUOTE_EMPTY_PDF_MESSAGE);
     const accessToken = this.tokenService.signAccessToken({
       sub: user.id,
       tenantId: user.tenantId,

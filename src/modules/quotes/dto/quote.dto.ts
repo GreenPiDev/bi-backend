@@ -142,11 +142,21 @@ export const CreateQuoteSchema = z
       .record(z.string().max(200), z.number().min(0).max(100))
       .nullable()
       .optional(),
+    /** Eksik taslak: "Taslak Olarak Kaydet" (frontend kaydedilmemis degisiklik modali /
+     * taslak butonu) ile gelir - en az bir urun satiri sarti aranmaz. Kalemsiz teklif
+     * DRAFT'tan cikarilamaz, PDF'i alinamaz (bkz. quote-draft.util.ts). */
+    isDraft: z.boolean().optional(),
   })
-  .refine((dto) => dto.spreadsheetInput !== undefined || dto.items.length > 0, {
-    message: 'En az bir urun satiri eklenmelidir.',
-    path: ['items'],
-  })
+  .refine(
+    (dto) =>
+      dto.isDraft === true ||
+      dto.spreadsheetInput !== undefined ||
+      dto.items.length > 0,
+    {
+      message: 'En az bir urun satiri eklenmelidir.',
+      path: ['items'],
+    },
+  )
   .refine(
     (dto) => dto.spreadsheetInput === undefined || dto.items.length === 0,
     {
@@ -159,7 +169,9 @@ export type QuoteItemInputDto = z.infer<typeof QuoteItemInputSchema>;
 
 export const UpdateQuoteSchema = z
   .object({
-    items: z.array(QuoteItemInputSchema).min(1).max(MAX_QUOTE_ITEMS).optional(),
+    /** Bos dizi sadece DRAFT durumunda kalan tekliflerde kabul edilir (eksik taslak,
+     * bkz. QuotesService.update ve quote-draft.util.ts). */
+    items: z.array(QuoteItemInputSchema).max(MAX_QUOTE_ITEMS).optional(),
     /** Sadece zaten Excel tablolu (itemsSpreadsheet dolu) bir teklifte gecerlidir -
      * tabloyu ve sistem ici tutari birlikte degistirir (bkz. QuotesService.update). */
     spreadsheetInput: QuoteSpreadsheetInputSchema.optional(),
