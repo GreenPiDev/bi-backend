@@ -1438,6 +1438,13 @@ model Quote {
    * { [groupName]: sayi } - sadece groupPricingEnabled true iken kullanilir.
    */
   groupPrices         Json?
+  /**
+   * { [groupName]: KDV orani (%) } - groupPrices ile birlikte kaydedilir. Formda grup
+   * fiyati KDV haric + KDV orani + KDV dahil olarak 3 alanda girilir; toplamlarin tek
+   * kaynagi yine groupPrices'taki KDV dahil tutardir, bu alan sadece formun yeniden
+   * acildiginda KDV haric tutari dogru oranla geri turetebilmesi icindir.
+   */
+  groupVatRates       Json?
   createdById         String
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @updatedAt

@@ -1471,6 +1471,12 @@ export class QuotesService {
                 dto.groupPrices
                   ? dto.groupPrices
                   : Prisma.JsonNull,
+              groupVatRates:
+                (dto.groupItemsByProduct ?? false) &&
+                (dto.groupPricingEnabled ?? false) &&
+                dto.groupVatRates
+                  ? dto.groupVatRates
+                  : Prisma.JsonNull,
               createdById,
               quoteCurrency: dto.quoteCurrency,
               exchangeRates: dto.exchangeRates ?? undefined,
@@ -1669,6 +1675,9 @@ export class QuotesService {
         : {}),
       ...(dto.groupPrices !== undefined
         ? { groupPrices: dto.groupPrices ?? Prisma.JsonNull }
+        : {}),
+      ...(dto.groupVatRates !== undefined
+        ? { groupVatRates: dto.groupVatRates ?? Prisma.JsonNull }
         : {}),
       ...(dto.spreadsheetInput
         ? spreadsheetQuoteData(dto.spreadsheetInput)

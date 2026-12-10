@@ -137,6 +137,11 @@ export const CreateQuoteSchema = z
       .record(z.string().max(200), z.number().nonnegative().max(1e12))
       .nullable()
       .optional(),
+    /** { [groupName]: KDV orani (%) } - bkz. Quote.groupVatRates. */
+    groupVatRates: z
+      .record(z.string().max(200), z.number().min(0).max(100))
+      .nullable()
+      .optional(),
   })
   .refine((dto) => dto.spreadsheetInput !== undefined || dto.items.length > 0, {
     message: 'En az bir urun satiri eklenmelidir.',
@@ -201,6 +206,11 @@ export const UpdateQuoteSchema = z
     groupPricingEnabled: z.boolean().optional(),
     groupPrices: z
       .record(z.string().max(200), z.number().nonnegative().max(1e12))
+      .nullable()
+      .optional(),
+    /** { [groupName]: KDV orani (%) } - bkz. Quote.groupVatRates. */
+    groupVatRates: z
+      .record(z.string().max(200), z.number().min(0).max(100))
       .nullable()
       .optional(),
     /** Status 'REJECTED' ise zorunlu - kullanicinin crm_quote_rejection_reason_options
