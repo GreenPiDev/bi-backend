@@ -52,6 +52,8 @@ const TENANT_SCOPED_MODELS = new Set<Prisma.ModelName>([
   'StockHoldingCostLog',
   'QuoteStatusHistory',
   'Warehouse',
+  'WarehouseLayout',
+  'WarehouseProductLocation',
   'Message',
   'MessageStar',
   'MessageAttachment',

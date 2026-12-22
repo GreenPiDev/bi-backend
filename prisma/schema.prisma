@@ -328,6 +328,8 @@ model Tenant {
   stockHoldingCostLogs        StockHoldingCostLog[]
   quoteStatusHistories        QuoteStatusHistory[]
   warehouses                  Warehouse[]
+  warehouseLayouts            WarehouseLayout[]
+  warehouseProductLocations   WarehouseProductLocation[]
   messages                    Message[]
   messageStars                MessageStar[]
   messageAttachments          MessageAttachment[]
@@ -1259,6 +1261,7 @@ model Product {
   stockItems         StockItem[]
   stockMovements     StockMovement[]
   drawingSpec        ProductDrawingSpec?
+  warehouseLocations WarehouseProductLocation[]
 
   @@index([tenantId, name])
   @@index([tenantId, deletedAt])
@@ -2238,9 +2241,61 @@ model Warehouse {
   stockItems     StockItem[]
   stockMovements StockMovement[]
 
+  layout           WarehouseLayout?
+  productLocations WarehouseProductLocation[]
+
   @@unique([tenantId, name])
   @@index([tenantId])
   @@map("crm_warehouses")
+}
+
+/**
+ * Depo krokisi (bkz. docs/VARSAYIMLAR.md V96) - depo basina tek satir. model: dis duvar
+ * koseleri + raf/dolap/duvar/kolon/kapi/alan listesi (metre). Serbest JSON: analitik
+ * sorgulanmaz, sadece kroki/3B gorunum tarafindan okunur (Drawing.model ile ayni gerekce).
+ * version: ayni anda iki kisi duzenlerse ikincinin kaydi 409 alir.
+ */
+model WarehouseLayout {
+  id          String   @id @default(uuid())
+  tenantId    String
+  warehouseId String   @unique
+  model       Json
+  version     Int      @default(1)
+  updatedById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("crm_warehouse_layouts")
+}
+
+/**
+ * Bir urunun depodaki yeri: krokideki eleman (elementId, WarehouseLayout.model icindeki id)
+ * + kat + goz. Sadece KONUM tutar, miktar tutmaz (kullanici karari, V96) - miktar her zaman
+ * StockItem'dan okunur. Bir urun birden fazla yerde, bir goz birden fazla urunde olabilir.
+ */
+model WarehouseProductLocation {
+  id          String   @id @default(uuid())
+  tenantId    String
+  warehouseId String
+  productId   String
+  elementId   String
+  level       Int
+  bay         Int
+  createdById String
+  createdAt   DateTime @default(now())
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([warehouseId, productId, elementId, level, bay])
+  @@index([tenantId, productId])
+  @@index([tenantId, warehouseId])
+  @@map("crm_warehouse_product_locations")
 }
 
 /**

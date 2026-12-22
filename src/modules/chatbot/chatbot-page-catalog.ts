@@ -180,6 +180,11 @@ export const CHATBOT_PAGE_CATALOG: readonly ChatbotPageEntry[] = [
       },
       { key: 'priceHistory', label: 'Fiyat Gecmisi', pageKeys: ['products'] },
       { key: 'warehouses', label: 'Depolar', pageKeys: ['warehouses'] },
+      {
+        key: 'warehouseMap',
+        label: 'Depo Krokisi (urun nerede)',
+        pageKeys: ['warehouses'],
+      },
     ],
   },
   {
