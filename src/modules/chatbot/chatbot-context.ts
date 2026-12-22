@@ -12,8 +12,12 @@ export function buildDatasetSummaries(
   return datasets.map((dataset) => ({
     id: dataset.id,
     name: dataset.name,
+    // CRM rapor dataset'lerindeki gizli alanlar (id / quoteId) kullaniciya gosterilmez
+    // ama tam olarak chatbot'un kayit saymasi icin var (bkz. crm-report-provisioning
+    // .service.ts) - "SATIR/KALEM bazlidir, count_distinct kullan" uyarisi da quoteId'nin
+    // etiketinde. Kullanicinin yukledigi dataset'lerde gizlenen kolonlar gizli kalir.
     fields: dataset.fields
-      .filter((field) => field.isVisible)
+      .filter((field) => field.isVisible || dataset.sourceKind === 'CRM_TABLE')
       .map((field) => ({
         name: field.name,
         label: field.label,
@@ -35,10 +39,25 @@ export function buildDatasetSummaries(
  * describe_dataset tool'u cagrildiginda, ihtiyac duyulan TEK dataset icin
  * geri donuyor (bkz. chatbot.service.ts).
  */
+/** Europe/Istanbul'a gore bugunun tarihi (YYYY-MM-DD) - LLM'in kendi egitim
+ * tarihinden "bu sene"yi tahmin etmesini engellemek icin prompta girer. */
+function istanbulToday(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Istanbul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
 export function buildSystemPrompt(
   datasets: DatasetSummaryForChat[],
   dashboards: Pick<Dashboard, 'id' | 'name'>[],
+  now: Date = new Date(),
 ): string {
+  const today = istanbulToday(now);
+  const year = Number(today.slice(0, 4));
+
   const datasetLines = datasets.length
     ? datasets.map((d) => `- "${d.name}" [datasetId: "${d.id}"]`).join('\n')
     : '(bu sirkette henuz yuklenmis veri yok)';
@@ -48,6 +67,9 @@ export function buildSystemPrompt(
     : '(henuz pano yok)';
 
   return `Sen PiLens adli bir is zekasi platformunun asistanisin. Sadece Turkce cevap ver.
+
+BUGUNUN TARIHI: ${today} (Europe/Istanbul). "Bu sene", "bu ay", "gecen yil" gibi goreli
+tarihleri HER ZAMAN bu tarihe gore hesapla, kendi bilgine gore yil tahmin etme.
 
 KURALLAR (kesinlikle uy):
 1. Sayisal/istatistiksel bir soruya cevap vermeden ONCE, hangi veri kumesinin ilgili oldugunu
@@ -92,6 +114,23 @@ KURALLAR (kesinlikle uy):
    şişirilmiş bir sonuç olur (kullanıcıya yanlış bilgi vermek kötü). Böyle bir uyarı yoksa
    (çoğu veri kümesi - firma, kişi, görüşme, fırsat, proje, sipariş, stok, ürün raporları -
    zaten bir kayıt = bir satırdır), düz "count" kullanman yeterli ve doğrudur.
+
+8. ISIM FILTRELERI (firma, kisi, urun, satisci adi gibi metin alanlari): kullanicinin
+   yazdigi isim kayittaki isimle birebir ayni olmayabilir (buyuk/kucuk harf, "sirketi",
+   "firmasi", "A.S.", "Ltd. Sti." gibi ekler, kisaltmalar). Bu yuzden isim filtrelerinde
+   ASLA "eq" kullanma, HER ZAMAN "contains" kullan ve degere ismin sadece AYIRT EDICI
+   cekirdegini yaz - genel ekleri (sirketi, sirketine, firmasi, firmasina, A.S., Ltd,
+   Limited, Ticaret, San. vb.) ve Turkce hal eklerini at (orn. "deneme sirketine" ->
+   "deneme", "RENPRO ENERJI ... LIMITED SIRKETI'ne" -> "renpro"). "contains" buyuk/kucuk
+   harf ve Turkce karakter duyarsizdir. Sonuc 0 gelirse hemen "yok" deme: ayni filtreyle
+   o isim alanini dimension olarak sorgulayip (veya daha kisa bir parcayla) eslesen
+   isimleri kontrol et, birden fazla farkli firma eslesiyorsa kullaniciya hangisini
+   kastettigini sor.
+9. TARIH FILTRELERI: tarih araliklarini "gte" (baslangic gunu) + "lt" (bitisten SONRAKI
+   gun) ile yaz, "between" kullanma - tarih alanlari saat icerir. Orn. bu sene icin
+   gte "${year}-01-01" ve lt "${year + 1}-01-01". Teklif sorularinda (kac teklif
+   verdik vb.) varsa "Teklif Tarihi" (quoteDate) alanini kullan, "Olusturma Tarihi"ni
+   degil - ice aktarilan tekliflerde olusturma tarihi ice aktarma anidir.
 
 BU SIRKETIN VERI KUMELERI (alanlarini gormek icin describe_dataset cagir):
 ${datasetLines}

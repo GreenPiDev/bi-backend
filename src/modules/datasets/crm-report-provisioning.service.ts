@@ -109,6 +109,15 @@ const CRM_REPORT_DATASETS: readonly CrmReportDatasetSeed[] = [
         type: 'NUMBER',
         role: 'MEASURE',
       },
+      {
+        // Teklifin kendi tarihi - Excel'den ice aktarilan tekliflerde createdAt ice
+        // aktarma anidir, "bu sene kac teklif" gibi sorular bunu kullanmali.
+        sourceName: 'quoteDate',
+        name: 'quoteDate',
+        label: 'Teklif Tarihi',
+        type: 'DATE',
+        role: 'DATE',
+      },
     ],
   },
   {

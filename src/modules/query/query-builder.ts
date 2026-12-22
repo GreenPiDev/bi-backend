@@ -110,7 +110,10 @@ function filterExpr(
       return sql`${colRef} BETWEEN ${min} AND ${max}`;
     }
     case 'contains':
-      return sql`${colRef} ILIKE ${`%${String(filter.value)}%`}`;
+      // lc_ctype=C kurulumunda ILIKE Turkce harfleri katlamiyor ('ENERJİ' ILIKE
+      // '%enerji%' = false) - core/db/turkish-search.ts'teki turkishContains ile ayni
+      // lower(unaccent(...)) deseni (SIRA ONEMLI, gerekcesi o dosyada).
+      return sql`lower(unaccent(${colRef}::text)) LIKE lower(unaccent(${`%${String(filter.value)}%`}))`;
     case 'is_null':
       return sql`${colRef} IS NULL`;
     case 'is_not_null':

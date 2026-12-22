@@ -269,7 +269,7 @@ describe('buildAggregationQuery', () => {
     ]);
   });
 
-  it('contains ILIKE ile %deger% uretir', () => {
+  it('contains Turkce harf/buyuk-kucuk harf duyarsiz %deger% uretir', () => {
     const spec = baseSpec({
       filters: [{ field: 'sehir', op: 'contains', value: 'ank' }],
     });
@@ -281,7 +281,9 @@ describe('buildAggregationQuery', () => {
       DATASET,
     );
     const compiled = compile(raw);
-    expect(compiled.sql).toContain('"sehir" ILIKE $1');
+    expect(compiled.sql).toContain(
+      'lower(unaccent("sehir"::text)) LIKE lower(unaccent($1))',
+    );
     expect(compiled.parameters[0]).toBe('%ank%');
   });
 
