@@ -20,8 +20,10 @@ export interface MapLocationView {
   productName: string;
   sku: string | null;
   unit: string;
-  /** Urunun bu depodaki TOPLAM miktari - gozdeki miktar tutulmaz (V96). */
-  quantity: number;
+  /** Bu gozdeki miktar; girilmemisse null (V97). */
+  quantity: number | null;
+  /** Urunun bu depodaki toplam stogu. */
+  stockQuantity: number;
   elementId: string;
   level: number;
   bay: number;
@@ -94,7 +96,8 @@ export class WarehouseLayoutsService {
         productName: row.product.name,
         sku: row.product.sku,
         unit: row.product.unit,
-        quantity: row.product.stockItems[0]?.quantity.toNumber() ?? 0,
+        quantity: row.quantity?.toNumber() ?? null,
+        stockQuantity: row.product.stockItems[0]?.quantity.toNumber() ?? 0,
         elementId: row.elementId,
         level: row.level,
         bay: row.bay,

@@ -69,6 +69,65 @@ export function isSimplePolygon(points: Point[]): boolean {
   return true;
 }
 
+function isInside(p: Point, polygon: Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i];
+    const b = polygon[j];
+    if (
+      a.y > p.y !== b.y > p.y &&
+      p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x
+    ) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function onBoundary(p: Point, polygon: Point[]): boolean {
+  return polygon.some((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    return Math.abs(cross(a, b, p)) < 1e-9 && onSegment(a, b, p);
+  });
+}
+
+/** Sample points of a polygon's boundary: its corners and the middle of each wall. */
+function boundarySamples(polygon: Point[]): Point[] {
+  return polygon.flatMap((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    return [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }];
+  });
+}
+
+/**
+ * Iki mekan ust uste biniyor mu: duvarlari kesisiyor ya da biri digerinin icinde. Ortak
+ * duvarla yan yana durmalarina izin verilir (bitisik iki bina).
+ */
+export function spacesOverlap(a: Point[], b: Point[]): boolean {
+  for (let i = 0; i < a.length; i++) {
+    for (let j = 0; j < b.length; j++) {
+      const [p, q] = [a[i], a[(i + 1) % a.length]];
+      const [r, s] = [b[j], b[(j + 1) % b.length]];
+      const d1 = Math.sign(cross(p, q, r));
+      const d2 = Math.sign(cross(p, q, s));
+      const d3 = Math.sign(cross(r, s, p));
+      const d4 = Math.sign(cross(r, s, q));
+      if (d1 * d2 < 0 && d3 * d4 < 0) return true;
+    }
+  }
+  const strictlyInside = (p: Point, polygon: Point[]) =>
+    !onBoundary(p, polygon) && isInside(p, polygon);
+  const aSamples = boundarySamples(a);
+  const bSamples = boundarySamples(b);
+  if (aSamples.some((p) => strictlyInside(p, b))) return true;
+  if (bSamples.some((p) => strictlyInside(p, a))) return true;
+  // The same shape drawn twice: every sample lies on the other's walls.
+  return (
+    aSamples.every((p) => onBoundary(p, b)) &&
+    bSamples.every((p) => onBoundary(p, a))
+  );
+}
+
 export function storageElementsById(
   model: WarehouseLayoutModel,
 ): Map<string, StorageElement> {

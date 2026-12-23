@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isSimplePolygon } from '../warehouse-layout.util';
+import { isSimplePolygon, spacesOverlap } from '../warehouse-layout.util';
 
 /** Tum olculer metre. x saga, y asagi (kroki kagidi); rotation saat yonunde derece. */
 const coordinate = z.number().min(-1000).max(1000);
@@ -38,20 +38,37 @@ const ElementSchema = z.discriminatedUnion('type', [
   StructureElementSchema,
 ]);
 
+/** Bir depo birden fazla ayri kapali mekandan (orn. iki bina) olusabilir (V99). */
+const SpaceSchema = z.object({
+  name: z.string().trim().max(60),
+  outline: z.array(PointSchema).min(3).max(60),
+});
+
 export const WarehouseLayoutModelSchema = z
   .object({
     wallHeight: z.number().min(1).max(50),
-    outline: z.array(PointSchema).min(3).max(60),
+    spaces: z.array(SpaceSchema).min(1).max(10),
     elements: z.array(ElementSchema).max(500),
   })
   .superRefine((model, ctx) => {
-    if (!isSimplePolygon(model.outline)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['outline'],
-        message: 'Depo duvarları birbirini kesmemelidir.',
-      });
-    }
+    model.spaces.forEach((space, i) => {
+      if (!isSimplePolygon(space.outline)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['spaces', i, 'outline'],
+          message: 'Depo duvarları birbirini kesmemelidir.',
+        });
+      }
+      for (let j = 0; j < i; j++) {
+        if (spacesOverlap(model.spaces[j].outline, space.outline)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['spaces', i, 'outline'],
+            message: 'Mekanlar üst üste binmemelidir.',
+          });
+        }
+      }
+    });
     const ids = new Set<string>();
     const codes = new Set<string>();
     for (const element of model.elements) {
@@ -93,11 +110,29 @@ export const SaveWarehouseLayoutSchema = z.object({
 });
 export type SaveWarehouseLayoutDto = z.infer<typeof SaveWarehouseLayoutSchema>;
 
+const LocationQuantitySchema = z
+  .number()
+  .positive("Miktar 0'dan büyük olmalıdır.")
+  .max(99_999_999_999)
+  .refine((value) => Math.abs(Math.round(value * 1000) - value * 1000) < 1e-6, {
+    message: 'En fazla 3 ondalık basamak girilebilir.',
+  });
+
+export const UpdateProductLocationSchema = z.object({
+  /** null: miktar bilgisi kaldirilir. */
+  quantity: LocationQuantitySchema.nullable(),
+});
+export type UpdateProductLocationDto = z.infer<
+  typeof UpdateProductLocationSchema
+>;
+
 export const CreateProductLocationSchema = z.object({
   productId: z.string().uuid(),
   elementId: z.string().uuid(),
   level: z.number().int().min(1),
   bay: z.number().int().min(1),
+  /** Istege bagli - sadece yer bilgisi yeterli olabilir (V97). */
+  quantity: LocationQuantitySchema.nullable().default(null),
 });
 export type CreateProductLocationDto = z.infer<
   typeof CreateProductLocationSchema

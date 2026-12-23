@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { WarehouseLayoutsController } from './warehouse-layouts.controller';
 import { WarehouseLayoutsService } from './warehouse-layouts.service';
 import { WarehouseLocationsService } from './warehouse-locations.service';
+import { WarehouseProductsService } from './warehouse-products.service';
 import { WarehousesController } from './warehouses.controller';
 import { WarehousesService } from './warehouses.service';
 
@@ -11,6 +12,7 @@ import { WarehousesService } from './warehouses.service';
     WarehousesService,
     WarehouseLayoutsService,
     WarehouseLocationsService,
+    WarehouseProductsService,
   ],
   exports: [WarehousesService],
 })

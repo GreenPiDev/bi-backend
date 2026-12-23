@@ -10,8 +10,13 @@ import { TenantContext } from '../../core/tenant/tenant-context';
 import { AuditService } from '../audit/audit.service';
 import type {
   CreateProductLocationDto,
+  UpdateProductLocationDto,
   WarehouseLayoutModel,
 } from './dto/warehouse-layout.dto';
+import {
+  assertFitsInStock,
+  runLocationWrite,
+} from './warehouse-location-capacity';
 import {
   slotExists,
   storageElementsById,
@@ -27,6 +32,8 @@ export interface ProductLocationView {
   elementType: StorageElement['type'];
   level: number;
   bay: number;
+  /** Bu gozdeki miktar; girilmemisse null. */
+  quantity: number | null;
 }
 
 export interface ProductLocationSearchResult {
@@ -66,7 +73,7 @@ export class WarehouseLocationsService {
     }
     const product = await this.prisma.product.findFirst({
       where: { id: dto.productId },
-      select: { id: true, name: true },
+      select: { id: true, name: true, unit: true },
     });
     if (!product) {
       throw new AppException(
@@ -77,8 +84,18 @@ export class WarehouseLocationsService {
     }
     try {
       const { userId } = TenantContext.getOrThrow();
-      const location = await this.prisma.warehouseProductLocation.create({
-        data: { ...dto, warehouseId, createdById: userId } as never,
+      const location = await runLocationWrite(this.prisma, async (tx) => {
+        if (dto.quantity !== null) {
+          await assertFitsInStock(tx, {
+            warehouseId,
+            productId: product.id,
+            quantity: dto.quantity,
+            unit: product.unit,
+          });
+        }
+        return tx.warehouseProductLocation.create({
+          data: { ...dto, warehouseId, createdById: userId } as never,
+        });
       });
       await this.audit.log({
         action: 'CREATE',
@@ -89,6 +106,7 @@ export class WarehouseLocationsService {
           product: product.name,
           shelf: elements.get(dto.elementId)?.code,
           level: dto.level,
+          quantity: dto.quantity,
           bay: dto.bay,
         },
       });
@@ -106,6 +124,47 @@ export class WarehouseLocationsService {
       }
       throw error;
     }
+  }
+
+  /** Changes how much of the product sits in one slot. */
+  async update(
+    warehouseId: string,
+    locationId: string,
+    dto: UpdateProductLocationDto,
+  ): Promise<void> {
+    const before = await runLocationWrite(this.prisma, async (tx) => {
+      const location = await tx.warehouseProductLocation.findFirst({
+        where: { id: locationId, warehouseId },
+        include: { product: { select: { unit: true } } },
+      });
+      if (!location) {
+        throw new AppException(
+          'NOT_FOUND',
+          'Ürün konumu bulunamadı.',
+          HttpStatus.NOT_FOUND,
+        );
+      }
+      if (dto.quantity !== null) {
+        await assertFitsInStock(tx, {
+          warehouseId,
+          productId: location.productId,
+          quantity: dto.quantity,
+          unit: location.product.unit,
+          excludeLocationId: location.id,
+        });
+      }
+      await tx.warehouseProductLocation.updateMany({
+        where: { id: location.id },
+        data: { quantity: dto.quantity },
+      });
+      return location.quantity?.toNumber() ?? null;
+    });
+    await this.audit.log({
+      action: 'UPDATE',
+      entity: 'WarehouseProductLocation',
+      entityId: locationId,
+      meta: { quantity: { from: before, to: dto.quantity } },
+    });
   }
 
   async remove(warehouseId: string, locationId: string): Promise<void> {
@@ -189,6 +248,7 @@ export class WarehouseLocationsService {
           elementType: element.type,
           level: location.level,
           bay: location.bay,
+          quantity: location.quantity?.toNumber() ?? null,
         });
       }
       return {

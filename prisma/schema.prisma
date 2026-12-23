@@ -2285,6 +2285,8 @@ model WarehouseProductLocation {
   elementId   String
   level       Int
   bay         Int
+  /// Bu gozdeki miktar, istege bagli; girilenlerin toplami depo stogunu asamaz (V97).
+  quantity    Decimal? @db.Decimal(14, 3)
   createdById String
   createdAt   DateTime @default(now())
 
