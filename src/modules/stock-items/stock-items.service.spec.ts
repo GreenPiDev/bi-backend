@@ -297,6 +297,10 @@ describe('StockItemsService', () => {
         stockMovement: {
           create: vi.fn().mockResolvedValue({ id: 'movement-1' }),
         },
+        warehouseProductLocation: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        },
       };
 
       const prisma = {

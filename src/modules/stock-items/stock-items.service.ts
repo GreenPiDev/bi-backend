@@ -25,6 +25,7 @@ import type {
   TransferStockDto,
   WarehouseStockQueryDto,
 } from './dto/stock-item.dto';
+import { drainLocationsToStock } from './stock-location-drain';
 import { getStockStatus, STOCK_STATUS_SORT_ORDER } from './stock-status.util';
 
 /** `$transaction`'in callback'ine Prisma'nin gectigi `tx` client'in tipi - tenant-scoped
@@ -553,6 +554,11 @@ export class StockItemsService {
         } as never,
       });
     }
+    await drainLocationsToStock(tx, {
+      warehouseId: params.warehouseId,
+      productId: params.productId,
+      stock: newQuantity,
+    });
 
     const actingUserId = TenantContext.getOrThrow().userId;
     await tx.stockMovement.create({
@@ -732,6 +738,11 @@ export class StockItemsService {
     await tx.stockItem.update({
       where: { id: (fromStockItem as StockItem).id },
       data: { quantity: newFromQuantity },
+    });
+    await drainLocationsToStock(tx, {
+      warehouseId: params.fromWarehouseId,
+      productId: params.productId,
+      stock: newFromQuantity,
     });
 
     if (toStockItem) {
